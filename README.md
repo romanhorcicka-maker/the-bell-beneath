@@ -161,7 +161,7 @@ installed.
 Download the [editable Godot project ZIP](https://github.com/romanhorcicka-maker/the-bell-beneath/releases/download/v0.1.0/TheBellBeneath-Editable-Source.zip),
 extract it, and open `project.godot` in Godot 4.8 or newer. The project art is in
 `art/`; the ZIP includes the source project and artwork but omits the generated
-GitHub Pages build.
+GitHub Pages build and large intermediate cutscene frame renders.
 
 ## Play in a browser
 
