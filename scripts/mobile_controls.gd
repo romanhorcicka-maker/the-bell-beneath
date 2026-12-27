@@ -13,10 +13,6 @@ const BUTTON_KEYS := {
 	"interact": KEY_E,
 }
 const BUTTON_LABELS := {
-	"left": "←",
-	"right": "→",
-	"jump": "↑",
-	"dodge": "↓",
 	"attack": "ATTACK",
 	"guard": "GUARD",
 	"interact": "USE",
@@ -118,14 +114,41 @@ func _draw_controls() -> void:
 		var outline := Color(0.96, 0.76, 0.39, 0.95) if pressed else Color(0.78, 0.75, 0.67, 0.68)
 		overlay.draw_circle(center, radius, fill)
 		overlay.draw_arc(center, radius, 0.0, TAU, 32, outline, 2.5, true)
-		var label: String = BUTTON_LABELS[button_name]
-		var font_size := int(radius * (0.38 if button_name in ["attack", "guard", "interact", "style"] else 0.85))
-		overlay.draw_string(font, center + Vector2(0.0, font_size * 0.34), label,
-			HORIZONTAL_ALIGNMENT_CENTER, -1.0, font_size, Color(0.96, 0.92, 0.82))
+		if button_name in ["left", "right", "jump", "dodge"]:
+			_draw_direction_arrow(center, button_name, Color(0.96, 0.92, 0.82))
+		else:
+			var label: String = BUTTON_LABELS[button_name]
+			var font_size := int(radius * 0.38)
+			overlay.draw_string(font, center + Vector2(0.0, font_size * 0.34), label,
+				HORIZONTAL_ALIGNMENT_CENTER, -1.0, font_size, Color(0.96, 0.92, 0.82))
 	if overlay.size.x < overlay.size.y:
 		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, 28.0),
 			"ROTATE PHONE FOR BEST VIEW", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 14,
 			Color(0.9, 0.83, 0.67, 0.8))
+
+
+func _draw_direction_arrow(center: Vector2, button_name: String, color: Color) -> void:
+	var direction: Vector2
+	match button_name:
+		"left":
+			direction = Vector2.LEFT
+		"right":
+			direction = Vector2.RIGHT
+		"jump":
+			direction = Vector2.UP
+		_:
+			direction = Vector2.DOWN
+	var perpendicular := Vector2(-direction.y, direction.x)
+	var points := PackedVector2Array([
+		center + direction * button_radius * 0.48,
+		center + direction * button_radius * 0.12 + perpendicular * button_radius * 0.34,
+		center + direction * button_radius * 0.12 + perpendicular * button_radius * 0.12,
+		center - direction * button_radius * 0.48 + perpendicular * button_radius * 0.12,
+		center - direction * button_radius * 0.48 - perpendicular * button_radius * 0.12,
+		center + direction * button_radius * 0.12 - perpendicular * button_radius * 0.12,
+		center + direction * button_radius * 0.12 - perpendicular * button_radius * 0.34,
+	])
+	overlay.draw_colored_polygon(points, color)
 
 
 func _update_touch(index: int, position: Vector2) -> void:
