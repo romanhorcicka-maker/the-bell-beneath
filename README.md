@@ -16,7 +16,9 @@ based on, any earlier game project.
 - Dodge with **Shift**, guard with **Q**, and strike with **J**.
 - On touchscreens, use the on-screen arrows to move, jump, and dodge; the
   buttons on the right control attacks, guarding, interactions, and styles.
-  The game is widescreen, so rotate a phone sideways for the best view.
+  The larger controls sit in a translucent strip at the bottom of the screen.
+  In portrait, tap once to try fullscreen landscape mode; if the browser blocks
+  it, rotate the phone sideways.
 - Reach the brass bell and press **E** to attune it and awaken the Bell-Warden.
 - Dodge or guard its telegraphed attacks, then strike during its recovery.
 - Strikes and guards are exclusive actions. A guard must face the attacker;

@@ -8,6 +8,11 @@ func _initialize() -> void:
 func _run() -> void:
 	var controls = root.get_node("MobileControls")
 	controls._enable_controls()
+	if not _verify(controls.button_radius >= 40.0, "Mobile buttons should be large enough to tap."):
+		return
+	if not _verify(controls.button_centers["left"].y == controls.button_centers["attack"].y,
+		"Mobile buttons should share a row along the bottom of the screen."):
+		return
 	var packed_scene: PackedScene = load("res://scenes/first_bell.tscn")
 	var game = packed_scene.instantiate()
 	root.add_child(game)

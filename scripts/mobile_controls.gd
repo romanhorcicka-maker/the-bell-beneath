@@ -26,6 +26,7 @@ var active_keycodes: Dictionary = {}
 var button_radius := 32.0
 var next_style_key := KEY_2
 var controls_enabled := false
+var orientation_lock_requested := false
 
 
 func _ready() -> void:
@@ -63,13 +64,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			_update_touch(touch.index, touch.position)
+			if _is_portrait():
+				_try_landscape_orientation()
+			else:
+				_update_touch(touch.index, touch.position)
 		else:
 			_release_touch(touch.index)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		_update_touch(drag.index, drag.position)
+		if not _is_portrait():
+			_update_touch(drag.index, drag.position)
 		get_viewport().set_input_as_handled()
 
 
@@ -82,24 +87,62 @@ func _notification(what: int) -> void:
 		_release_all()
 
 
+func _is_portrait() -> bool:
+	if OS.has_feature("web"):
+		return bool(JavaScriptBridge.eval("window.matchMedia('(orientation: portrait)').matches", true))
+	return overlay != null and overlay.size.x < overlay.size.y
+
+
+func _try_landscape_orientation() -> void:
+	if orientation_lock_requested or not OS.has_feature("web"):
+		return
+	orientation_lock_requested = true
+	JavaScriptBridge.eval("""
+(() => {
+	const lockLandscape = () => {
+		if (!screen.orientation || !screen.orientation.lock) {
+			console.info("Landscape orientation lock is unavailable; rotate the phone manually.");
+			return;
+		}
+		screen.orientation.lock("landscape").catch((error) => {
+			console.info("Landscape orientation lock failed; rotate the phone manually.", error);
+		});
+	};
+	const root = document.documentElement;
+	if (document.fullscreenElement) {
+		lockLandscape();
+	} else if (root.requestFullscreen) {
+		root.requestFullscreen().then(lockLandscape, (error) => {
+			console.info("Fullscreen is unavailable; rotate the phone manually.", error);
+			lockLandscape();
+		});
+	} else {
+		lockLandscape();
+	}
+})()
+""")
+
+
 func _layout_controls() -> void:
 	if overlay == null:
 		return
 	var viewport_size := overlay.size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		viewport_size = get_viewport().get_visible_rect().size
-	button_radius = clampf(minf(viewport_size.x, viewport_size.y) * 0.085, 26.0, 42.0)
-	var margin := button_radius * 0.42
+	button_radius = minf(minf(viewport_size.y * 0.12, viewport_size.x / 16.4), 50.0)
+	var margin := button_radius * 0.2
 	var bottom := viewport_size.y - margin - button_radius
+	var left_start := margin + button_radius
+	var right_end := viewport_size.x - margin - button_radius
 	button_centers = {
-		"left": Vector2(margin + button_radius * 2.0, bottom - button_radius * 2.0),
-		"right": Vector2(margin + button_radius * 6.0, bottom - button_radius * 2.0),
-		"jump": Vector2(margin + button_radius * 4.0, bottom - button_radius * 4.0),
-		"dodge": Vector2(margin + button_radius * 4.0, bottom),
-		"guard": Vector2(viewport_size.x - margin - button_radius * 3.0, bottom),
-		"attack": Vector2(viewport_size.x - margin - button_radius, bottom),
-		"style": Vector2(viewport_size.x - margin - button_radius * 3.0, bottom - button_radius * 2.0),
-		"interact": Vector2(viewport_size.x - margin - button_radius, bottom - button_radius * 2.0),
+		"left": Vector2(left_start, bottom),
+		"jump": Vector2(left_start + button_radius * 2.0, bottom),
+		"dodge": Vector2(left_start + button_radius * 4.0, bottom),
+		"right": Vector2(left_start + button_radius * 6.0, bottom),
+		"style": Vector2(right_end - button_radius * 6.0, bottom),
+		"interact": Vector2(right_end - button_radius * 4.0, bottom),
+		"guard": Vector2(right_end - button_radius * 2.0, bottom),
+		"attack": Vector2(right_end, bottom),
 	}
 	overlay.queue_redraw()
 
@@ -107,10 +150,24 @@ func _layout_controls() -> void:
 func _draw_controls() -> void:
 	var font := ThemeDB.fallback_font
 	var radius := button_radius
+	if _is_portrait():
+		var panel_size := Vector2(overlay.size.x * 0.9, 280.0)
+		var panel_position := (overlay.size - panel_size) * 0.5
+		overlay.draw_rect(Rect2(panel_position, panel_size), Color(0.025, 0.035, 0.045, 0.9))
+		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, panel_position.y + 105.0),
+			"TAP TO TRY LANDSCAPE", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 52,
+			Color(0.96, 0.92, 0.82))
+		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, panel_position.y + 180.0),
+			"OR TURN YOUR PHONE SIDEWAYS", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 32,
+			Color(0.9, 0.83, 0.67, 0.85))
+		return
+	var tray_height := radius * 2.0 + radius * 0.4
+	overlay.draw_rect(Rect2(0.0, overlay.size.y - tray_height, overlay.size.x, tray_height),
+		Color(0.025, 0.035, 0.045, 0.32))
 	for button_name in button_centers:
 		var center: Vector2 = button_centers[button_name]
 		var pressed := active_buttons.values().has(button_name)
-		var fill := Color(0.22, 0.16, 0.10, 0.78) if pressed else Color(0.035, 0.045, 0.06, 0.58)
+		var fill := Color(0.22, 0.16, 0.10, 0.82) if pressed else Color(0.035, 0.045, 0.06, 0.52)
 		var outline := Color(0.96, 0.76, 0.39, 0.95) if pressed else Color(0.78, 0.75, 0.67, 0.68)
 		overlay.draw_circle(center, radius, fill)
 		overlay.draw_arc(center, radius, 0.0, TAU, 32, outline, 2.5, true)
@@ -119,12 +176,10 @@ func _draw_controls() -> void:
 		else:
 			var label: String = BUTTON_LABELS[button_name]
 			var font_size := int(radius * 0.38)
-			overlay.draw_string(font, center + Vector2(0.0, font_size * 0.34), label,
-				HORIZONTAL_ALIGNMENT_CENTER, -1.0, font_size, Color(0.96, 0.92, 0.82))
-	if overlay.size.x < overlay.size.y:
-		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, 28.0),
-			"ROTATE PHONE FOR BEST VIEW", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 14,
-			Color(0.9, 0.83, 0.67, 0.8))
+			var label_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				font_size).x
+			overlay.draw_string(font, center + Vector2(-label_width * 0.5, font_size * 0.34),
+				label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.96, 0.92, 0.82))
 
 
 func _draw_direction_arrow(center: Vector2, button_name: String, color: Color) -> void:
