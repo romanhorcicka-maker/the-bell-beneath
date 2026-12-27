@@ -30,13 +30,14 @@ var active_keycodes: Dictionary = {}
 var button_radius := 32.0
 var next_style_key := KEY_2
 var controls_enabled := false
-var orientation_lock_requested := false
 
 
 func _ready() -> void:
 	layer = 20
 	if _has_touch_input():
 		_enable_controls()
+		if OS.has_feature("web"):
+			_install_web_fullscreen_handler()
 
 
 func _has_touch_input() -> bool:
@@ -68,17 +69,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if _is_portrait():
-				_try_landscape_orientation()
-			else:
+			if not _is_portrait():
 				_update_touch(touch.index, touch.position)
 		else:
 			_release_touch(touch.index)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if not _is_portrait():
-			_update_touch(drag.index, drag.position)
+		_update_touch(drag.index, drag.position)
 		get_viewport().set_input_as_handled()
 
 
@@ -97,32 +95,38 @@ func _is_portrait() -> bool:
 	return overlay != null and overlay.size.x < overlay.size.y
 
 
-func _try_landscape_orientation() -> void:
-	if orientation_lock_requested or not OS.has_feature("web"):
-		return
-	orientation_lock_requested = true
+func _install_web_fullscreen_handler() -> void:
 	JavaScriptBridge.eval("""
 (() => {
-	const lockLandscape = () => {
-		if (!screen.orientation || !screen.orientation.lock) {
-			console.info("Landscape orientation lock is unavailable; rotate the phone manually.");
+	const viewport = document.querySelector('meta[name="viewport"]');
+	if (viewport) {
+		viewport.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+	}
+	let requestPending = false;
+	document.addEventListener("pointerdown", () => {
+		if (requestPending || document.fullscreenElement) {
 			return;
 		}
-		screen.orientation.lock("landscape").catch((error) => {
-			console.info("Landscape orientation lock failed; rotate the phone manually.", error);
+		const root = document.documentElement;
+		const request = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!request) {
+			console.info("Fullscreen is unavailable; rotate the phone and hide browser bars manually.");
+			return;
+		}
+		requestPending = true;
+		Promise.resolve(request.call(root, { navigationUI: "hide" })).then(() => {
+			if (screen.orientation && screen.orientation.lock
+					&& matchMedia("(orientation: portrait)").matches) {
+				return screen.orientation.lock("landscape").catch((error) => {
+					console.info("Landscape orientation lock is unavailable; rotate the phone manually.", error);
+				});
+			}
+		}).catch((error) => {
+			console.info("Fullscreen was blocked; tap again or hide browser bars manually.", error);
+		}).finally(() => {
+			requestPending = false;
 		});
-	};
-	const root = document.documentElement;
-	if (document.fullscreenElement) {
-		lockLandscape();
-	} else if (root.requestFullscreen) {
-		root.requestFullscreen().then(lockLandscape, (error) => {
-			console.info("Fullscreen is unavailable; rotate the phone manually.", error);
-			lockLandscape();
-		});
-	} else {
-		lockLandscape();
-	}
+	}, { capture: true });
 })()
 """)
 
@@ -160,10 +164,10 @@ func _draw_controls() -> void:
 		var panel_position := (overlay.size - panel_size) * 0.5
 		overlay.draw_rect(Rect2(panel_position, panel_size), Color(0.025, 0.035, 0.045, 0.9))
 		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, panel_position.y + 105.0),
-			"TAP TO TRY LANDSCAPE", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 52,
+			"TAP TO ENTER FULLSCREEN", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 46,
 			Color(0.96, 0.92, 0.82))
 		overlay.draw_string(font, Vector2(overlay.size.x * 0.5, panel_position.y + 180.0),
-			"OR TURN YOUR PHONE SIDEWAYS", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 32,
+			"ROTATE PHONE IF NEEDED", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 32,
 			Color(0.9, 0.83, 0.67, 0.85))
 		return
 	var tray_height := radius * 3.8

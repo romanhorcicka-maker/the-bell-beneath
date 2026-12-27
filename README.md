@@ -22,8 +22,10 @@ based on, any earlier game project.
   The larger controls sit in a translucent strip at the bottom of the screen.
   Their touch targets extend past the visible buttons, and player strikes have
   slightly wider hitboxes to make mobile combat more forgiving.
-  In portrait, tap once to try fullscreen landscape mode; if the browser blocks
-  it, rotate the phone sideways.
+  On the Web version, tap the game to enter fullscreen and hide the browser
+  bars; portrait mode also requests landscape orientation when supported.
+  If the browser blocks either request, enter fullscreen or rotate the phone
+  manually.
 - Reach the brass bell and press **E** to attune it and awaken the Bell-Warden.
 - Dodge or guard its telegraphed attacks, then strike during its recovery.
 - Strikes and guards are exclusive actions. A guard must face the attacker;
