@@ -13,10 +13,19 @@ func _run() -> void:
 	if not _verify(controls.button_centers["left"].y == controls.button_centers["attack"].y,
 		"Mobile buttons should share a row along the bottom of the screen."):
 		return
+	var forgiving_touch_point: Vector2 = controls.button_centers["left"] \
+		+ Vector2(0.0, -controls.button_radius * 1.3)
+	if not _verify(controls._button_at(forgiving_touch_point) == "left",
+		"Mobile button touch targets should extend beyond their visible circles."):
+		return
 	var packed_scene: PackedScene = load("res://scenes/first_bell.tscn")
 	var game = packed_scene.instantiate()
 	root.add_child(game)
 	await process_frame
+	var mobile_attack_hitbox: Rect2 = game.player.get_attack_hitbox(1)
+	if not _verify(mobile_attack_hitbox.size.x > game.player.ATTACK_HITBOX_SIZE.x,
+		"Mobile melee attacks should have a more forgiving hitbox."):
+		return
 	_touch(controls, 6, "jump", true)
 	if not _verify(not game.cinematic_active, "Jump should skip the opening cinematic on touchscreens."):
 		return

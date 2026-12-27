@@ -17,6 +17,8 @@ const COLLISION_RADIUS := 13.0
 const COLLISION_HEIGHT := 76.0
 const ATTACK_HITBOX_SIZE := Vector2(40.0, 34.0)
 const ATTACK_HITBOX_OFFSET := Vector2(32.0, -9.0)
+const MOBILE_ATTACK_HITBOX_BONUS := Vector2(12.0, 6.0)
+const MOBILE_ATTACK_REACH_BONUS := 5.0
 const ATTACK_DURATION := 0.52
 const ATTACK_IMPACT_TIME := 0.26
 const STAMINA_DEPLETION_RECOVERY := 50.0
@@ -467,6 +469,9 @@ func get_attack_hitbox(direction: int) -> Rect2:
 	if air_attack:
 		hitbox_size = Vector2(48.0, 44.0)
 		center = global_position + Vector2(attack_hitbox_offset.x * direction, -24.0)
+	if MobileControls.controls_enabled:
+		center.x += direction * MOBILE_ATTACK_REACH_BONUS
+		hitbox_size += MOBILE_ATTACK_HITBOX_BONUS
 	return Rect2(center - hitbox_size * 0.5, hitbox_size)
 
 

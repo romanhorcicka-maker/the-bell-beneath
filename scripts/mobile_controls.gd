@@ -226,7 +226,7 @@ func _update_touch(index: int, position: Vector2) -> void:
 
 func _button_at(position: Vector2) -> String:
 	var selected := ""
-	var best_distance := button_radius * 1.18
+	var best_distance := button_radius * 1.4
 	for button_name in button_centers:
 		var distance: float = position.distance_to(button_centers[button_name])
 		if distance <= best_distance:
