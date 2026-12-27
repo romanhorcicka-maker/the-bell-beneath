@@ -140,6 +140,11 @@ Download the latest portable Windows build from
 extract the ZIP, and run `TheBellBeneath.exe`. Godot does not need to be
 installed.
 
+## Play in a browser
+
+Open [The Bell Beneath on GitHub Pages](https://romanhorcicka-maker.github.io/the-bell-beneath/).
+The game runs in the browser; keyboard controls are listed above.
+
 ## Shared AI-assisted development
 
 This repository is the shared source of truth. Other contributors and AI
