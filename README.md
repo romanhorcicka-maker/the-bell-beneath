@@ -15,7 +15,10 @@ based on, any earlier game project.
 - Move with **A/D** or the arrow keys; jump with **Space**, **W**, or **Up**.
 - Dodge with **Shift**, guard with **Q**, and strike with **J**.
 - On touchscreens, use the on-screen arrows to move, jump, and dodge; the
-  buttons on the right control attacks, guarding, interactions, and styles.
+  left side is a D-pad and the right side is a PlayStation-style face-button
+  diamond: **X** attacks, **Square** guards, **Circle** interacts, and
+  **Triangle** cycles styles. The D-pad moves left/right, jumps up, and dodges
+  down; no virtual joysticks are used.
   The larger controls sit in a translucent strip at the bottom of the screen.
   Their touch targets extend past the visible buttons, and player strikes have
   slightly wider hitboxes to make mobile combat more forgiving.

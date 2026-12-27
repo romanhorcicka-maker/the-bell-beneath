@@ -10,11 +10,22 @@ func _run() -> void:
 	controls._enable_controls()
 	if not _verify(controls.button_radius >= 40.0, "Mobile buttons should be large enough to tap."):
 		return
-	if not _verify(controls.button_centers["left"].y == controls.button_centers["attack"].y,
-		"Mobile buttons should share a row along the bottom of the screen."):
+	if not _verify(controls.button_centers["left"].y == controls.button_centers["right"].y
+		and controls.button_centers["jump"].x == controls.button_centers["dodge"].x,
+		"The left-side mobile controls should form a directional pad."):
+		return
+	if not _verify(controls.button_centers["style"].x == controls.button_centers["attack"].x
+		and controls.button_centers["guard"].y == controls.button_centers["interact"].y,
+		"The right-side mobile actions should form a face-button diamond."):
+		return
+	var dpad_center: Vector2 = (controls.button_centers["left"] + controls.button_centers["right"]) * 0.5
+	var face_center: Vector2 = (controls.button_centers["guard"] + controls.button_centers["interact"]) * 0.5
+	if not _verify(controls._button_at(dpad_center).is_empty()
+		and controls._button_at(face_center).is_empty(),
+		"The centers of both controller clusters should not trigger an action."):
 		return
 	var forgiving_touch_point: Vector2 = controls.button_centers["left"] \
-		+ Vector2(0.0, -controls.button_radius * 1.3)
+		+ Vector2(-controls.button_radius * 0.95, 0.0)
 	if not _verify(controls._button_at(forgiving_touch_point) == "left",
 		"Mobile button touch targets should extend beyond their visible circles."):
 		return

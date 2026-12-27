@@ -13,11 +13,15 @@ const BUTTON_KEYS := {
 	"interact": KEY_E,
 }
 const BUTTON_LABELS := {
-	"attack": "ATTACK",
-	"guard": "GUARD",
-	"interact": "USE",
-	"style": "STYLE",
+	"attack": "cross",
+	"guard": "square",
+	"interact": "circle",
+	"style": "triangle",
 }
+const BUTTON_SPACING := 1.05
+const CONTROL_BUTTON_RADIUS := 0.72
+const TOUCH_RADIUS := 1.12
+const TOUCH_CENTER_DEADZONE := 0.66
 
 var overlay: Control
 var button_centers: Dictionary = {}
@@ -129,20 +133,21 @@ func _layout_controls() -> void:
 	var viewport_size := overlay.size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		viewport_size = get_viewport().get_visible_rect().size
-	button_radius = minf(minf(viewport_size.y * 0.12, viewport_size.x / 16.4), 50.0)
-	var margin := button_radius * 0.2
-	var bottom := viewport_size.y - margin - button_radius
-	var left_start := margin + button_radius
-	var right_end := viewport_size.x - margin - button_radius
+	button_radius = minf(minf(viewport_size.y * 0.17, viewport_size.x / 13.0), 66.0)
+	var margin := button_radius * 0.15
+	var center_y := viewport_size.y - button_radius * 1.8
+	var pad_center := Vector2(margin + button_radius * 2.8, center_y)
+	var face_center := Vector2(viewport_size.x - margin - button_radius * 2.8, center_y)
+	var spacing := button_radius * BUTTON_SPACING
 	button_centers = {
-		"left": Vector2(left_start, bottom),
-		"jump": Vector2(left_start + button_radius * 2.0, bottom),
-		"dodge": Vector2(left_start + button_radius * 4.0, bottom),
-		"right": Vector2(left_start + button_radius * 6.0, bottom),
-		"style": Vector2(right_end - button_radius * 6.0, bottom),
-		"interact": Vector2(right_end - button_radius * 4.0, bottom),
-		"guard": Vector2(right_end - button_radius * 2.0, bottom),
-		"attack": Vector2(right_end, bottom),
+		"left": pad_center + Vector2(-spacing, 0.0),
+		"right": pad_center + Vector2(spacing, 0.0),
+		"jump": pad_center + Vector2(0.0, -spacing),
+		"dodge": pad_center + Vector2(0.0, spacing),
+		"style": face_center + Vector2(0.0, -spacing),
+		"guard": face_center + Vector2(-spacing, 0.0),
+		"interact": face_center + Vector2(spacing, 0.0),
+		"attack": face_center + Vector2(0.0, spacing),
 	}
 	overlay.queue_redraw()
 
@@ -161,25 +166,76 @@ func _draw_controls() -> void:
 			"OR TURN YOUR PHONE SIDEWAYS", HORIZONTAL_ALIGNMENT_CENTER, -1.0, 32,
 			Color(0.9, 0.83, 0.67, 0.85))
 		return
-	var tray_height := radius * 2.0 + radius * 0.4
+	var tray_height := radius * 3.8
 	overlay.draw_rect(Rect2(0.0, overlay.size.y - tray_height, overlay.size.x, tray_height),
 		Color(0.025, 0.035, 0.045, 0.32))
+	_draw_dpad()
 	for button_name in button_centers:
+		if button_name in ["left", "right", "jump", "dodge"]:
+			continue
 		var center: Vector2 = button_centers[button_name]
 		var pressed := active_buttons.values().has(button_name)
-		var fill := Color(0.22, 0.16, 0.10, 0.82) if pressed else Color(0.035, 0.045, 0.06, 0.52)
-		var outline := Color(0.96, 0.76, 0.39, 0.95) if pressed else Color(0.78, 0.75, 0.67, 0.68)
-		overlay.draw_circle(center, radius, fill)
-		overlay.draw_arc(center, radius, 0.0, TAU, 32, outline, 2.5, true)
-		if button_name in ["left", "right", "jump", "dodge"]:
-			_draw_direction_arrow(center, button_name, Color(0.96, 0.92, 0.82))
-		else:
-			var label: String = BUTTON_LABELS[button_name]
-			var font_size := int(radius * 0.38)
-			var label_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				font_size).x
-			overlay.draw_string(font, center + Vector2(-label_width * 0.5, font_size * 0.34),
-				label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.96, 0.92, 0.82))
+		var fill := Color(0.17, 0.17, 0.20, 0.96)
+		var outline := Color(1.0, 0.83, 0.52, 0.98) if pressed else Color(0.76, 0.77, 0.79, 0.82)
+		overlay.draw_circle(center, radius * CONTROL_BUTTON_RADIUS, fill)
+		overlay.draw_arc(center, radius * CONTROL_BUTTON_RADIUS, 0.0, TAU, 32, outline, 2.5, true)
+		_draw_face_symbol(center, str(BUTTON_LABELS[button_name]), pressed)
+
+
+func _draw_dpad() -> void:
+	var center: Vector2 = (button_centers["left"] + button_centers["right"]) * 0.5
+	var arm_width := button_radius * 0.92
+	var arm_length := button_radius * 2.55
+	var pad_rect := Rect2(center - Vector2(arm_width, arm_length) * 0.5,
+		Vector2(arm_width, arm_length))
+	var cross_rect := Rect2(center - Vector2(arm_length, arm_width) * 0.5,
+		Vector2(arm_length, arm_width))
+	overlay.draw_rect(pad_rect, Color(0.13, 0.14, 0.17, 0.98))
+	overlay.draw_rect(cross_rect, Color(0.13, 0.14, 0.17, 0.98))
+	overlay.draw_rect(pad_rect, Color(0.66, 0.68, 0.71, 0.8), false, 2.0)
+	overlay.draw_rect(cross_rect, Color(0.66, 0.68, 0.71, 0.8), false, 2.0)
+	overlay.draw_circle(center, button_radius * 0.36, Color(0.20, 0.21, 0.24))
+	for button_name in ["left", "right", "jump", "dodge"]:
+		var button_center: Vector2 = button_centers[button_name]
+		if active_buttons.values().has(button_name):
+			overlay.draw_circle(button_center, button_radius * CONTROL_BUTTON_RADIUS,
+				Color(0.96, 0.76, 0.39, 0.42))
+		_draw_direction_arrow(button_center, button_name, Color(0.91, 0.91, 0.90))
+
+
+func _draw_face_symbol(center: Vector2, symbol: String, pressed: bool) -> void:
+	var symbol_color: Color
+	match symbol:
+		"triangle":
+			symbol_color = Color(0.37, 0.84, 0.58)
+		"circle":
+			symbol_color = Color(0.92, 0.38, 0.41)
+		"cross":
+			symbol_color = Color(0.42, 0.65, 0.96)
+		_:
+			symbol_color = Color(0.91, 0.49, 0.76)
+	if pressed:
+		symbol_color = Color.WHITE
+	var size := button_radius * 0.32
+	match symbol:
+		"triangle":
+			var triangle := PackedVector2Array([
+				center + Vector2(0.0, -size),
+				center + Vector2(size * 0.88, size * 0.68),
+				center + Vector2(-size * 0.88, size * 0.68),
+			])
+			overlay.draw_polyline(PackedVector2Array([triangle[0], triangle[1], triangle[2], triangle[0]]),
+				symbol_color, 4.0, true)
+		"circle":
+			overlay.draw_arc(center, size * 0.8, 0.0, TAU, 32, symbol_color, 4.0, true)
+		"cross":
+			overlay.draw_line(center + Vector2(-size * 0.7, -size * 0.7),
+				center + Vector2(size * 0.7, size * 0.7), symbol_color, 5.0, true)
+			overlay.draw_line(center + Vector2(size * 0.7, -size * 0.7),
+				center + Vector2(-size * 0.7, size * 0.7), symbol_color, 5.0, true)
+		_:
+			var square := Rect2(center - Vector2.ONE * size * 0.65, Vector2.ONE * size * 1.3)
+			overlay.draw_rect(square, symbol_color, false, 4.0)
 
 
 func _draw_direction_arrow(center: Vector2, button_name: String, color: Color) -> void:
@@ -194,16 +250,13 @@ func _draw_direction_arrow(center: Vector2, button_name: String, color: Color) -
 		_:
 			direction = Vector2.DOWN
 	var perpendicular := Vector2(-direction.y, direction.x)
-	var points := PackedVector2Array([
-		center + direction * button_radius * 0.48,
-		center + direction * button_radius * 0.12 + perpendicular * button_radius * 0.34,
-		center + direction * button_radius * 0.12 + perpendicular * button_radius * 0.12,
-		center - direction * button_radius * 0.48 + perpendicular * button_radius * 0.12,
-		center - direction * button_radius * 0.48 - perpendicular * button_radius * 0.12,
-		center + direction * button_radius * 0.12 - perpendicular * button_radius * 0.12,
-		center + direction * button_radius * 0.12 - perpendicular * button_radius * 0.34,
-	])
-	overlay.draw_colored_polygon(points, color)
+	var size := button_radius * 0.28
+	var tip := center + direction * size
+	var base := center - direction * size * 0.65
+	overlay.draw_line(base - perpendicular * size * 0.75, tip, color, 4.0, true)
+	overlay.draw_line(tip, base + perpendicular * size * 0.75, color, 4.0, true)
+	overlay.draw_line(base - perpendicular * size * 0.75,
+		base + perpendicular * size * 0.75, color, 4.0, true)
 
 
 func _update_touch(index: int, position: Vector2) -> void:
@@ -225,11 +278,17 @@ func _update_touch(index: int, position: Vector2) -> void:
 
 
 func _button_at(position: Vector2) -> String:
+	var dpad_center: Vector2 = (button_centers["left"] + button_centers["right"]) * 0.5
+	var face_center: Vector2 = (button_centers["guard"] + button_centers["interact"]) * 0.5
+	var center_deadzone := button_radius * TOUCH_CENTER_DEADZONE
+	if position.distance_to(dpad_center) < center_deadzone \
+			or position.distance_to(face_center) < center_deadzone:
+		return ""
 	var selected := ""
-	var best_distance := button_radius * 1.4
+	var best_distance := button_radius * TOUCH_RADIUS
 	for button_name in button_centers:
 		var distance: float = position.distance_to(button_centers[button_name])
-		if distance <= best_distance:
+		if distance < best_distance:
 			selected = button_name
 			best_distance = distance
 	return selected
