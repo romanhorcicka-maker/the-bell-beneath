@@ -120,6 +120,9 @@ to prevent pixels leaking from adjacent poses. Regenerate the PNGs with:
 powershell -ExecutionPolicy Bypass -File .\tools\generate_art.ps1
 ```
 
+This script overwrites the generated PNGs in `art/`; do not run it after manual
+art edits unless you want to regenerate those files.
+
 ## Soundscape
 
 The room uses an evolving wind-and-drone bed, distant bell tolls, and positional
@@ -152,6 +155,13 @@ Download the latest portable Windows build from
 [GitHub Releases](https://github.com/romanhorcicka-maker/the-bell-beneath/releases/latest),
 extract the ZIP, and run `TheBellBeneath.exe`. Godot does not need to be
 installed.
+
+## Editable source for graphics work
+
+Download the [editable Godot project ZIP](https://github.com/romanhorcicka-maker/the-bell-beneath/releases/download/v0.1.0/TheBellBeneath-Editable-Source.zip),
+extract it, and open `project.godot` in Godot 4.8 or newer. The project art is in
+`art/`; the ZIP includes the source project and artwork but omits the generated
+GitHub Pages build.
 
 ## Play in a browser
 
