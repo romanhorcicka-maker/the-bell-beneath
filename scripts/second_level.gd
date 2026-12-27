@@ -86,12 +86,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if victory and event is InputEventKey:
-		var key_event := event as InputEventKey
-		if key_event.pressed and key_event.physical_keycode == KEY_E:
-			if player != null and player.global_position.distance_to(Vector2(1190.0, 570.0)) < 100.0:
-				get_tree().change_scene_to_file("res://scenes/third_level.tscn")
+func try_interact(actor: Node2D) -> void:
+	if victory and actor.global_position.distance_to(Vector2(1190.0, 570.0)) < 100.0:
+		get_tree().change_scene_to_file("res://scenes/third_level.tscn")
 
 
 func play_sound(_sound_name: String, _position: Vector2, _volume_db: float = -8.0, _pitch_scale: float = 1.0) -> void:

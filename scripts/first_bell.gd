@@ -52,6 +52,7 @@ var second_level_unlocked := false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MobileControls.button_pressed.connect(_on_mobile_button_pressed)
 	backdrop_texture = load("res://art/sunken_nave_backdrop.png")
 	bell_texture = load("res://art/attunement_bell.png")
 	intro_texture = null
@@ -102,11 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if cinematic_active and key_event.pressed and not key_event.echo:
 		if key_event.physical_keycode == KEY_ENTER or key_event.physical_keycode == KEY_SPACE:
-			cinematic_active = false
-			hud_layer.visible = true
-			player.visible = true
-			sentinel.visible = true
-			show_message("The road ends beneath the sunken nave.", 3.0)
+			_finish_cinematic()
 			return
 	if key_event.physical_keycode == KEY_F3 and key_event.pressed and not key_event.echo:
 		combat_debug = not combat_debug
@@ -120,11 +117,7 @@ func _process(delta: float) -> void:
 		cinematic_time -= delta
 		cinematic_started = true
 		if cinematic_time <= 0.0:
-			cinematic_active = false
-			hud_layer.visible = true
-			player.visible = true
-			sentinel.visible = true
-			show_message("The road ends beneath the sunken nave.", 3.0)
+			_finish_cinematic()
 	flash_strength = move_toward(flash_strength, 0.0, 1.8 * delta)
 	boss_reveal_time = maxf(0.0, boss_reveal_time - delta)
 	if message_time > 0.0:
@@ -149,6 +142,7 @@ func _process(delta: float) -> void:
 			particle.position += particle.velocity * delta
 			particle.velocity.y += 420.0 * delta
 			impact_particles[particle_index] = particle
+
 	for shockwave_index in range(shockwaves.size() - 1, -1, -1):
 		var shockwave: Dictionary = shockwaves[shockwave_index]
 		shockwave.life -= delta
@@ -188,6 +182,21 @@ func _process(delta: float) -> void:
 	if distant_bell_time <= 0.0:
 		play_sound("distant_bell", Vector2(1020.0, 185.0), -15.0, randf_range(0.94, 1.06))
 		distant_bell_time = randf_range(22.0, 34.0)
+
+
+func _on_mobile_button_pressed(button_name: String, _keycode: int) -> void:
+	if button_name == "jump" and cinematic_active:
+		_finish_cinematic()
+
+
+func _finish_cinematic() -> void:
+	if not cinematic_active:
+		return
+	cinematic_active = false
+	hud_layer.visible = true
+	player.visible = true
+	sentinel.visible = true
+	show_message("The road ends beneath the sunken nave.", 3.0)
 
 
 func _create_level() -> void:

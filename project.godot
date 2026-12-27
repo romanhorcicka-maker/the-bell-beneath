@@ -14,6 +14,10 @@ config/name="The Bell Beneath"
 run/main_scene="res://scenes/first_bell.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+
+MobileControls="*res://scripts/mobile_controls.gd"
+
 [display]
 
 window/size/viewport_width=1280

@@ -14,6 +14,9 @@ based on, any earlier game project.
 
 - Move with **A/D** or the arrow keys; jump with **Space**, **W**, or **Up**.
 - Dodge with **Shift**, guard with **Q**, and strike with **J**.
+- On touchscreens, use the on-screen arrows to move, jump, and dodge; the
+  buttons on the right control attacks, guarding, interactions, and styles.
+  The game is widescreen, so rotate a phone sideways for the best view.
 - Reach the brass bell and press **E** to attune it and awaken the Bell-Warden.
 - Dodge or guard its telegraphed attacks, then strike during its recovery.
 - Strikes and guards are exclusive actions. A guard must face the attacker;
@@ -110,12 +113,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\generate_art.ps1
 
 ## Soundscape
 
-The room uses an original looping wind-and-drone bed, with occasional distant
-bell tolls and positional sounds for stone steps, sword swings, dodges,
-guarding, impacts, and the Warden's telegraph and slam. All sounds are generated
-locally; no external recordings are required. Combat cues have distinct
-metallic, low-impact, and wind-up layers and are mixed above the ambient bed.
-Rebuild them with:
+The room uses an evolving wind-and-drone bed, distant bell tolls, and positional
+sounds for stone steps, sword swings, dodges, guarding, impacts, and the Warden's
+telegraphs. Weapon swings have distinct pitch and motion; hits and guards layer
+sharp attacks over low impacts with short cavern reflections. Skeletons rattle
+and crack while zombies have heavier, rougher attacks. All sounds are generated
+locally; no external recordings are required. Rebuild the audio with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\generate_audio.ps1
@@ -131,6 +134,7 @@ godot --headless --path . --script res://tests/smoke.gd
 godot --headless --path . --script res://tests/third_to_fourth_smoke.gd
 godot --headless --path . --script res://tests/fourth_level_smoke.gd
 godot --headless --path . --script res://tests/ashen_trials_smoke.gd
+godot --headless --path . --script res://tests/mobile_controls_smoke.gd
 ```
 
 ## Download for Windows

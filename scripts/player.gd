@@ -73,6 +73,8 @@ var sprite_frame_index := 0
 
 
 func _ready() -> void:
+	MobileControls.button_pressed.connect(_on_mobile_button_pressed)
+	MobileControls.button_released.connect(_on_mobile_button_released)
 	var collision := CollisionShape2D.new()
 	var capsule := CapsuleShape2D.new()
 	capsule.radius = COLLISION_RADIUS
@@ -111,9 +113,11 @@ func _physics_process(delta: float) -> void:
 		combo_chain = 0
 
 	var direction := 0.0
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) \
+			or MobileControls.is_button_pressed("left"):
 		direction -= 1.0
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) \
+			or MobileControls.is_button_pressed("right"):
 		direction += 1.0
 	if direction != 0.0 and attack_timer <= 0.0 and dodge_timer <= 0.0:
 		facing = int(signf(direction))
@@ -260,9 +264,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key_event.physical_keycode == KEY_Q:
 		if not key_event.pressed:
 			guarding = false
-		elif not key_event.echo and not dead and not stamina_depleted and attack_timer <= 0.0 and dodge_timer <= 0.0 and hurt_timer <= 0.0:
-			guarding = true
-			guard_window_timer = perfect_guard_window
+		elif not key_event.echo:
+			_start_guard()
 	if not key_event.pressed or key_event.echo or dead:
 		return
 
@@ -281,8 +284,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_3:
 			select_combat_style(CombatStyle.BULWARK)
 		KEY_E:
-			if world != null:
+			if world != null and world.has_method("try_interact"):
 				world.try_interact(self)
+
+
+func _on_mobile_button_pressed(button_name: String, keycode: int) -> void:
+	if dead or (world != null and "cinematic_active" in world and world.cinematic_active):
+		return
+	match button_name:
+		"jump":
+			if is_on_floor():
+				velocity.y = JUMP_SPEED
+		"dodge":
+			_start_dodge()
+		"attack":
+			_start_attack()
+		"guard":
+			_start_guard()
+		"style":
+			match keycode:
+				KEY_1:
+					select_combat_style(CombatStyle.VANGUARD)
+				KEY_2:
+					select_combat_style(CombatStyle.DUELIST)
+				KEY_3:
+					select_combat_style(CombatStyle.BULWARK)
+		"interact":
+			if world != null and world.has_method("try_interact"):
+				world.try_interact(self)
+
+
+func _on_mobile_button_released(button_name: String, _keycode: int) -> void:
+	if button_name == "guard":
+		guarding = false
+
+
+func _start_guard() -> void:
+	if not dead and not stamina_depleted and attack_timer <= 0.0 \
+			and dodge_timer <= 0.0 and hurt_timer <= 0.0:
+		guarding = true
+		guard_window_timer = perfect_guard_window
 
 
 func _consume_stamina(cost: float) -> bool:

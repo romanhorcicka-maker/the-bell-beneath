@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 				attack_pattern = _next_attack_pattern()
 				state_time = _attack_windup()
 				attack_checked = false
-				world.play_sound(_sound_name("windup"), global_position, -7.0)
+				world.play_sound(_sound_name("windup"), global_position, -7.0, randf_range(0.95, 1.06))
 		"windup":
 			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			state_time -= delta
@@ -114,7 +114,7 @@ func _physics_process(delta: float) -> void:
 				state = "strike"
 				state_time = _attack_duration()
 				attack_checked = false
-				world.play_sound(_sound_name("attack"), global_position, -4.0)
+				world.play_sound(_sound_name("attack"), global_position, -4.0, randf_range(0.93, 1.08))
 		"strike":
 			velocity.x = float(facing) * _attack_lunge_speed()
 			state_time -= delta
@@ -195,7 +195,7 @@ func take_damage(amount: int, attacker_x: float = 0.0) -> void:
 	world.spawn_impact(global_position + Vector2(0.0, -12.0),
 		Color(0.96, 0.77, 0.48) if kind == Kind.SKELETON else Color(0.46, 0.78, 0.34), 14)
 	world.apply_hit_stop(0.025 if kind == Kind.SKELETON else 0.035)
-	world.play_sound(_sound_name("hit"), global_position, -4.0)
+	world.play_sound(_sound_name("hit"), global_position, -4.0, randf_range(0.91, 1.1))
 	world.shake_camera(3.4 if kind == Kind.ZOMBIE else 2.4)
 	if health == 0:
 		dead = true
@@ -204,7 +204,7 @@ func take_damage(amount: int, attacker_x: float = 0.0) -> void:
 		death_time = animation_time
 		velocity = Vector2.ZERO
 		collision_shape.set_deferred("disabled", true)
-		world.play_sound(_sound_name("death"), global_position, -3.0)
+		world.play_sound(_sound_name("death"), global_position, -3.0, randf_range(0.94, 1.07))
 		world.flash_screen(0.12 if kind == Kind.SKELETON else 0.16)
 		world.spawn_shockwave(global_position, Color(0.85, 0.75, 0.47) if kind == Kind.SKELETON
 			else Color(0.45, 0.68, 0.32), 10.0, 140.0, 0.42, 3.0)
