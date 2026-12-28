@@ -78,6 +78,9 @@ based on, any earlier game project.
 - After defeating the Warden, the right-hand gate opens and the player can
   continue by pressing **E** near it.
 - The second level continues the fight with two simultaneous Wardens.
+- If the player dies during the second-level fight, both Wardens return to
+  their own starting positions with full health. Defeated bosses stay defeated
+  if the player dies after winning.
 - The second level has a dedicated player vitality/stamina HUD and one health
   bar for each Warden.
 - After both Wardens fall, the right-hand gate unlocks and **E** enters the

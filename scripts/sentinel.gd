@@ -343,6 +343,12 @@ func reset() -> void:
 	posture = 0.0
 	posture_reset_timer = 0.0
 	stagger_timer = 0.0
+	flash_time = 0.0
+	impact_pose_timer = 0.0
+	attack_commit_time = 0.0
+	attack_movement_direction = 0.0
+	strike_elapsed = 0.0
+	strike_hit_checked = false
 	boss_phase = 1
 	combo_attack_pending = false
 	enrage_timer = 0.0
@@ -416,7 +422,7 @@ func _check_attack_hit() -> void:
 			damage = 36
 		elif attack_pattern == "thrust":
 			damage = 40
-		player.take_damage(damage, global_position.x)
+		player.take_damage(damage, global_position.x, self)
 
 
 func _begin_windup() -> void:

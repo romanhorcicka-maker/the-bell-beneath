@@ -10,7 +10,6 @@ var player
 var sentinel
 var backdrop_texture: Texture2D
 var ornate_backdrop_texture: Texture2D
-var stone_dragon_texture: Texture2D
 var stone_floor_texture: Texture2D
 var stone_ledge_texture: Texture2D
 var bell_texture: Texture2D
@@ -64,8 +63,6 @@ func _ready() -> void:
 		ornate_backdrop_texture = load("res://art/ornate_nave_backdrop.png") as Texture2D
 		if ornate_backdrop_texture != null:
 			backdrop_texture = ornate_backdrop_texture
-	if ResourceLoader.exists("res://art/stone_dragon.png"):
-		stone_dragon_texture = load("res://art/stone_dragon.png") as Texture2D
 	if ResourceLoader.exists("res://art/stone_floor.png"):
 		stone_floor_texture = load("res://art/stone_floor.png") as Texture2D
 	if ResourceLoader.exists("res://art/stone_ledge.png"):
@@ -429,11 +426,8 @@ func _draw() -> void:
 		_draw_intro_cinematic()
 		return
 	draw_texture_rect(backdrop_texture, Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)), false)
-	_draw_stone_dragon()
 	_draw_next_level_gate()
 	_draw_vertical_sanctuary()
-	if ornate_backdrop_texture != null:
-		_draw_gargoyle_eyes()
 
 	_draw_platform_art(Rect2(0.0, 608.0, 670.0, 112.0))
 	_draw_platform_art(Rect2(810.0, 608.0, 470.0, 112.0))
@@ -538,39 +532,6 @@ func _draw_vertical_sanctuary() -> void:
 		var dust_y := fmod(240.0 + index * 27.0 - atmosphere_time * (3.0 + index % 3), 390.0) + 180.0
 		draw_circle(Vector2(dust_x, dust_y), 0.8 + index % 2,
 			Color(0.74, 0.71, 0.58, 0.12 + pulse * 0.10))
-
-
-func _draw_stone_dragon() -> void:
-	if ornate_backdrop_texture == null or stone_dragon_texture == null:
-		return
-	# A decorative statue, perched on the arch below the moon. No collision.
-	draw_texture_rect(
-		stone_dragon_texture,
-		Rect2(Vector2(932.0, 267.0), stone_dragon_texture.get_size()),
-		false,
-		Color(0.90, 0.90, 0.90)
-	)
-
-
-func _draw_gargoyle_eyes() -> void:
-	# Two profile gargoyles and two front-facing stone faces.
-	var eyes: Array[Vector2] = [
-		Vector2(339.7, 333.0), Vector2(574.9, 332.5),
-		Vector2(761.5, 320.0), Vector2(771.8, 320.0),
-		Vector2(1132.0, 320.2), Vector2(1143.5, 320.2)
-	]
-	# Both eyes on each frontal face pulse in sync.
-	var phases: Array[float] = [0.0, 0.9, 1.8, 1.8, 2.7, 2.7]
-	for index in range(eyes.size()):
-		var eye: Vector2 = eyes[index]
-		var pulse := (sin(atmosphere_time * 1.65 + phases[index]) + 1.0) * 0.5
-		var strength := 0.30 + 0.70 * pulse
-		# Smaller halos for the close-set eyes on the frontal faces.
-		var eye_scale := 1.0 if index < 2 else 0.70
-		for ring in range(8, 1, -1):
-			draw_circle(eye, float(ring) * eye_scale, Color(0.95, 0.025, 0.005, strength * 0.055), true, -1.0, true)
-		draw_circle(eye, 2.4 * eye_scale, Color(1.0, 0.035, 0.012, strength * 0.85), true, -1.0, true)
-		draw_circle(eye, 1.25 * eye_scale, Color(1.0, 0.28, 0.12, strength), true, -1.0, true)
 
 
 func _draw_next_level_gate() -> void:
@@ -843,7 +804,7 @@ func _on_player_died() -> void:
 	show_message("The nave falls silent. The bell calls you back.", 1.6)
 	await get_tree().create_timer(1.6).timeout
 	player.respawn(CHECKPOINT_POSITION if checkpoint_activated else Vector2(145.0, 570.0))
-	if checkpoint_activated:
+	if checkpoint_activated and not victory:
 		sentinel.reset()
 
 

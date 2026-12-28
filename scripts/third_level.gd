@@ -113,8 +113,8 @@ func show_message(text: String, duration: float = 2.5) -> void:
 
 func _on_player_died() -> void:
 	player.respawn(Vector2(145.0, 570.0))
-	warden.reset()
-	victory = false
+	if not victory:
+		warden.reset()
 	queue_redraw()
 
 

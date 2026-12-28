@@ -475,7 +475,7 @@ func get_attack_hitbox(direction: int) -> Rect2:
 	return Rect2(center - hitbox_size * 0.5, hitbox_size)
 
 
-func take_damage(amount: int, attacker_x: float) -> void:
+func take_damage(amount: int, attacker_x: float, attacker: Node = null) -> void:
 	if dead or invulnerability_timer > 0.0:
 		return
 	var damage := amount
@@ -491,8 +491,8 @@ func take_damage(amount: int, attacker_x: float) -> void:
 				Color(1.0, 0.82, 0.46), 16.0, 200.0, 0.45, 3.0)
 			world.shake_camera(7.0)
 			invulnerability_timer = 0.2
-			if world.sentinel != null:
-				world.sentinel.break_posture(42 + riposte_damage_bonus)
+			if attacker != null and attacker.has_method("break_posture"):
+				attacker.break_posture(42 + riposte_damage_bonus)
 			damage = 0
 		else:
 			_consume_stamina(guard_stamina_cost)
@@ -500,7 +500,7 @@ func take_damage(amount: int, attacker_x: float) -> void:
 		if damage > 0:
 			damage = maxi(1, roundi(float(amount) * guarded_damage_ratio))
 			damage = maxi(1, damage - bulwark_guard_reduction)
-		if world != null:
+		if damage > 0 and world != null:
 			world.show_message("The blow glances off your guard.", 0.9)
 	else:
 		attack_timer = 0.0
@@ -542,6 +542,17 @@ func respawn(spawn_position: Vector2) -> void:
 	stamina_depleted = false
 	victorious = false
 	guarding = false
+	attack_timer = 0.0
+	dodge_timer = 0.0
+	guard_window_timer = 0.0
+	combo_step = 0
+	combo_timer = 0.0
+	combo_chain = 0
+	combo_chain_window = 0.0
+	queued_attack = false
+	attack_connected = false
+	air_attack = false
+	parry_hitbox_active = false
 	invulnerability_timer = 1.0
 	hurt_timer = 0.0
 	sprite_clip = ""

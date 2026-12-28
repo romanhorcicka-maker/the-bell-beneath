@@ -46,6 +46,18 @@ func _run() -> void:
 	skeleton.active = false
 	level.player.health = level.player.MAX_HEALTH
 
+	level.player.invulnerability_timer = 0.0
+	level.player.guarding = true
+	level.player.guard_window_timer = 0.1
+	level.player.facing = 1
+	skeleton.facing = -1
+	skeleton.global_position = level.player.global_position + Vector2(52.0, 0.0)
+	skeleton._check_attack_hit()
+	assert(level.player.health == level.player.MAX_HEALTH,
+		"A perfect guard against an undead enemy should still negate damage.")
+	level.player.guarding = false
+	level.player.invulnerability_timer = 0.0
+
 	assert(skeleton.max_health == 150, "Skeleton health should be configured independently.")
 	skeleton.take_damage(30)
 	level.level_system.update_hud(level.player, level.enemies)

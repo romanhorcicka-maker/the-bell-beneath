@@ -69,6 +69,7 @@ func _spawn_warden(warden_name: String, position: Vector2, facing: int) -> void:
 	var warden = SENTINEL_SCRIPT.new()
 	warden.name = warden_name
 	warden.position = position
+	warden.spawn_position = position
 	warden.facing = facing
 	add_child(warden)
 	warden.died.connect(_on_warden_died.bind(warden))
@@ -128,6 +129,10 @@ func spawn_sweep_dust(_position: Vector2, _facing: int) -> void:
 	level_system.spawn_sweep_dust(_position, _facing)
 
 
+func show_message(text: String, duration: float = 2.5) -> void:
+	level_system.show_message(text, duration)
+
+
 func capsule_intersects_rect(center: Vector2, radius: float, height: float, rect: Rect2) -> bool:
 	var segment_half_length := maxf(0.0, height * 0.5 - radius)
 	var closest_x := clampf(center.x, rect.position.x, rect.end.x)
@@ -165,8 +170,9 @@ func _on_player_stamina_changed(_current: float, _maximum: float) -> void:
 
 func _on_player_died() -> void:
 	player.respawn(Vector2(145.0, 570.0))
-	for warden in wardens:
-		warden.reset()
+	if not victory:
+		for warden in wardens:
+			warden.reset()
 
 
 func _on_warden_died(_warden) -> void:

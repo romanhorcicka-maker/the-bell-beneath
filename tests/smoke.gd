@@ -300,7 +300,7 @@ func _run() -> void:
 	game.sentinel.health = game.sentinel.MAX_HEALTH
 	game.sentinel.dead = false
 	game.sentinel.active = true
-	game.player.take_damage(38, game.player.global_position.x + 100.0)
+	game.player.take_damage(38, game.player.global_position.x + 100.0, game.sentinel)
 	assert(game.player.health == perfect_health, "A perfect guard should negate the blow.")
 	assert(game.sentinel.posture == 0.0, "Breaking posture with a perfect guard should stagger the Warden.")
 	assert(game.sentinel.state == "stagger", "A perfect guard should trigger Warden stagger.")
@@ -331,11 +331,68 @@ func _run() -> void:
 		"The left Warden should spawn on the second-level floor.")
 	assert(second_level.wardens[1].global_position.y >= 550.0 and second_level.wardens[1].global_position.y <= 590.0,
 		"The right Warden should spawn on the second-level floor.")
+	var left_warden = second_level.wardens[0]
+	var right_warden = second_level.wardens[1]
+	left_warden.posture = 99.0
+	left_warden.take_damage(1)
+	assert(left_warden.state == "stagger", "Breaking posture should stagger a Warden in the double trial.")
+	assert(second_level.level_system.message_label.text == "The Warden staggers.",
+		"The double trial should display the posture-break message.")
+	left_warden.state = "approach"
+	right_warden.state = "approach"
+	second_level.player.guarding = true
+	second_level.player.guard_window_timer = 0.1
+	second_level.player.invulnerability_timer = 0.0
+	second_level.player.facing = 1
+	right_warden.facing = -1
+	right_warden.attack_pattern = "overhead"
+	second_level.player.global_position = right_warden.global_position + Vector2(-39.0, 0.0)
+	right_warden._check_attack_hit()
+	assert(right_warden.state == "stagger", "A perfect guard should stagger the attacking Warden.")
+	assert(left_warden.state == "approach", "A perfect guard should not stagger the other Warden.")
+	assert(second_level.level_system.message_label.text == "The Warden staggers.",
+		"The perfect guard should complete its posture-break feedback.")
+	left_warden.take_damage(left_warden.MAX_HEALTH)
+	right_warden.global_position = Vector2(400.0, 563.0)
+	right_warden.strike_elapsed = 0.1
+	right_warden.strike_hit_checked = true
+	second_level.player.guarding = false
+	second_level.player.invulnerability_timer = 0.0
+	second_level.player.attack_timer = 0.4
+	second_level.player.queued_attack = true
+	second_level.player.health = 1
+	second_level.player.global_position = right_warden.global_position + Vector2(-39.0, 0.0)
+	right_warden._check_attack_hit()
+	assert(left_warden.global_position == Vector2(760.0, 563.0),
+		"The defeated left Warden should return to its own spawn after player death.")
+	assert(right_warden.global_position == Vector2(1110.0, 563.0),
+		"The right Warden should return to its own spawn after player death.")
+	for warden in second_level.wardens:
+		assert(not warden.dead and warden.active and warden.health == warden.MAX_HEALTH,
+			"Both Wardens should be alive and fully healed after player death.")
+		assert(warden.state == "intro" and not warden.strike_hit_checked and warden.strike_elapsed == 0.0,
+			"Respawning Wardens should not retain an old attack.")
+	assert(second_level.player.attack_timer == 0.0 and not second_level.player.queued_attack,
+		"Player respawn should cancel an interrupted attack.")
+	await process_frame
+	for warden in second_level.wardens:
+		assert(not warden.collision_shape.disabled, "Respawned Wardens should be vulnerable again.")
+		warden.take_damage(warden.MAX_HEALTH)
+	assert(second_level.victory, "Both Wardens should still be defeatable after a respawn.")
+	second_level.player.invulnerability_timer = 0.0
+	second_level.player.take_damage(second_level.player.MAX_HEALTH, 0.0)
+	assert(second_level.victory and left_warden.dead and right_warden.dead,
+		"Death after victory should not revive the Wardens or close the exit.")
 	assert(not game.player.victorious, "The player should remain mobile after the boss falls.")
 	game.sentinel._update_sprite_animation(0.016)
 	assert(game.sentinel.sprite.frame == 36, "The Warden should use a separate fallen death pose.")
 	await process_frame
 	assert(game.sentinel.collision_shape.disabled, "The Warden corpse should no longer have a collision hitbox.")
+	game.player.invulnerability_timer = 0.0
+	game.player.take_damage(game.player.MAX_HEALTH, 0.0)
+	await create_timer(1.8).timeout
+	assert(game.victory and game.sentinel.dead and game.second_level_unlocked,
+		"Death after the first victory should not revive the Warden or lock the exit.")
 	print("Smoke test passed: animation states, bell checkpoint, attack range, and first-boss victory.")
 	game.ambience_player.stop()
 	for sound_player in game.sound_players:
