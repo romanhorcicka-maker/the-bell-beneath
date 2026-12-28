@@ -9,11 +9,17 @@ const CHECKPOINT_POSITION := Vector2(580.0, 570.0)
 var player
 var sentinel
 var backdrop_texture: Texture2D
+var ornate_backdrop_texture: Texture2D
+var stone_dragon_texture: Texture2D
+var stone_floor_texture: Texture2D
+var stone_ledge_texture: Texture2D
 var bell_texture: Texture2D
+var ornate_bell_texture: Texture2D
 var intro_texture: Texture2D
 var sound_effects: Dictionary = {}
 var sound_players: Array[AudioStreamPlayer2D] = []
 var ambience_player: AudioStreamPlayer
+var intro_howl_player: AudioStreamPlayer
 var checkpoint_activated := false
 var victory := false
 var combat_debug := false
@@ -54,8 +60,21 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MobileControls.button_pressed.connect(_on_mobile_button_pressed)
 	backdrop_texture = load("res://art/sunken_nave_backdrop.png")
+	if ResourceLoader.exists("res://art/ornate_nave_backdrop.png"):
+		ornate_backdrop_texture = load("res://art/ornate_nave_backdrop.png") as Texture2D
+		if ornate_backdrop_texture != null:
+			backdrop_texture = ornate_backdrop_texture
+	if ResourceLoader.exists("res://art/stone_dragon.png"):
+		stone_dragon_texture = load("res://art/stone_dragon.png") as Texture2D
+	if ResourceLoader.exists("res://art/stone_floor.png"):
+		stone_floor_texture = load("res://art/stone_floor.png") as Texture2D
+	if ResourceLoader.exists("res://art/stone_ledge.png"):
+		stone_ledge_texture = load("res://art/stone_ledge.png") as Texture2D
 	bell_texture = load("res://art/attunement_bell.png")
-	intro_texture = null
+	if ResourceLoader.exists("res://art/ornate_bell.png"):
+		ornate_bell_texture = load("res://art/ornate_bell.png") as Texture2D
+	if ResourceLoader.exists("res://art/cathedral_intro.png"):
+		intro_texture = load("res://art/cathedral_intro.png") as Texture2D
 	_create_level()
 	_create_hud()
 	_create_audio()
@@ -95,6 +114,7 @@ func _ready() -> void:
 
 	_update_player_bars(player.health, player.MAX_HEALTH, player.stamina, player.MAX_STAMINA)
 	_update_sentinel_bar(sentinel.health, sentinel.MAX_HEALTH)
+	_start_intro_howl()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -192,6 +212,7 @@ func _on_mobile_button_pressed(button_name: String, _keycode: int) -> void:
 func _finish_cinematic() -> void:
 	if not cinematic_active:
 		return
+	_stop_intro_howl()
 	cinematic_active = false
 	hud_layer.visible = true
 	player.visible = true
@@ -295,6 +316,28 @@ func _create_hud() -> void:
 	controls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
+func _start_intro_howl() -> void:
+	if not ResourceLoader.exists("res://audio/intro_wolf_howl.wav"):
+		return
+	var howl := load("res://audio/intro_wolf_howl.wav") as AudioStream
+	if howl == null:
+		return
+	intro_howl_player = AudioStreamPlayer.new()
+	intro_howl_player.name = "IntroWolfHowl"
+	intro_howl_player.stream = howl
+	intro_howl_player.volume_db = 0.0
+	add_child(intro_howl_player)
+	if DisplayServer.get_name() != "headless":
+		intro_howl_player.play()
+
+
+func _stop_intro_howl() -> void:
+	if is_instance_valid(intro_howl_player):
+		intro_howl_player.stop()
+		intro_howl_player.queue_free()
+		intro_howl_player = null
+
+
 func _create_audio() -> void:
 	var ambience := load("res://audio/nave_ambience.wav") as AudioStreamWAV
 	assert(ambience != null, "Missing nave ambience audio.")
@@ -386,8 +429,11 @@ func _draw() -> void:
 		_draw_intro_cinematic()
 		return
 	draw_texture_rect(backdrop_texture, Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)), false)
+	_draw_stone_dragon()
 	_draw_next_level_gate()
 	_draw_vertical_sanctuary()
+	if ornate_backdrop_texture != null:
+		_draw_gargoyle_eyes()
 
 	_draw_platform_art(Rect2(0.0, 608.0, 670.0, 112.0))
 	_draw_platform_art(Rect2(810.0, 608.0, 470.0, 112.0))
@@ -435,7 +481,7 @@ func _draw() -> void:
 func _draw_intro_cinematic() -> void:
 	if intro_texture != null:
 		var intro_progress := 1.0 - clampf(cinematic_time / 9.5, 0.0, 1.0)
-		var zoom := 1.0 + intro_progress * 0.012
+		var zoom := 1.0 + intro_progress * 0.04
 		var intro_size := Vector2(1280.0 * zoom, 720.0 * zoom)
 		var intro_position := Vector2(
 			-(intro_size.x - 1280.0) * 0.5,
@@ -494,6 +540,39 @@ func _draw_vertical_sanctuary() -> void:
 			Color(0.74, 0.71, 0.58, 0.12 + pulse * 0.10))
 
 
+func _draw_stone_dragon() -> void:
+	if ornate_backdrop_texture == null or stone_dragon_texture == null:
+		return
+	# A decorative statue, perched on the arch below the moon. No collision.
+	draw_texture_rect(
+		stone_dragon_texture,
+		Rect2(Vector2(932.0, 267.0), stone_dragon_texture.get_size()),
+		false,
+		Color(0.90, 0.90, 0.90)
+	)
+
+
+func _draw_gargoyle_eyes() -> void:
+	# Two profile gargoyles and two front-facing stone faces.
+	var eyes: Array[Vector2] = [
+		Vector2(339.7, 333.0), Vector2(574.9, 332.5),
+		Vector2(761.5, 320.0), Vector2(771.8, 320.0),
+		Vector2(1132.0, 320.2), Vector2(1143.5, 320.2)
+	]
+	# Both eyes on each frontal face pulse in sync.
+	var phases: Array[float] = [0.0, 0.9, 1.8, 1.8, 2.7, 2.7]
+	for index in range(eyes.size()):
+		var eye: Vector2 = eyes[index]
+		var pulse := (sin(atmosphere_time * 1.65 + phases[index]) + 1.0) * 0.5
+		var strength := 0.30 + 0.70 * pulse
+		# Smaller halos for the close-set eyes on the frontal faces.
+		var eye_scale := 1.0 if index < 2 else 0.70
+		for ring in range(8, 1, -1):
+			draw_circle(eye, float(ring) * eye_scale, Color(0.95, 0.025, 0.005, strength * 0.055), true, -1.0, true)
+		draw_circle(eye, 2.4 * eye_scale, Color(1.0, 0.035, 0.012, strength * 0.85), true, -1.0, true)
+		draw_circle(eye, 1.25 * eye_scale, Color(1.0, 0.28, 0.12, strength), true, -1.0, true)
+
+
 func _draw_next_level_gate() -> void:
 	if not victory:
 		return
@@ -512,6 +591,15 @@ func _draw_next_level_gate() -> void:
 
 
 func _draw_platform_art(area: Rect2) -> void:
+	# Draw stone only over the two large existing floor rectangles.
+	if stone_floor_texture != null and area.size.y >= 100.0:
+		# Crop the right floor from the same texture to preserve stone scale.
+		draw_texture_rect_region(stone_floor_texture, area, Rect2(Vector2.ZERO, area.size))
+		return
+	if stone_ledge_texture != null and area.size.y < 100.0:
+		# Keep the original rectangle and collision surface for all three ledges.
+		draw_texture_rect(stone_ledge_texture, area, false)
+		return
 	draw_rect(area, Color(0.15, 0.16, 0.17))
 	draw_rect(Rect2(area.position.x, area.position.y, area.size.x, 6.0), Color(0.36, 0.34, 0.29))
 	var tile_width := 74.0
@@ -534,6 +622,15 @@ func _draw_platform_art(area: Rect2) -> void:
 func _draw_bell() -> void:
 	var glow := 0.11 if checkpoint_activated else 0.035
 	draw_circle(BELL_POSITION + Vector2(0.0, -38.0), 75.0, Color(0.79, 0.6, 0.31, glow))
+	if ornate_bell_texture != null:
+		var bell_size := ornate_bell_texture.get_size()
+		draw_texture_rect(
+			ornate_bell_texture,
+			Rect2(BELL_POSITION - Vector2(bell_size.x * 0.5, bell_size.y), bell_size),
+			false,
+			Color(1.0, 1.0, 1.0) if checkpoint_activated else Color(0.72, 0.72, 0.72)
+		)
+		return
 	draw_texture_rect(
 		bell_texture,
 		Rect2(BELL_POSITION + Vector2(-24.0, -80.0), Vector2(48.0, 80.0)),
